@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Energy Flow GYM - Integrated Assessment Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Noto Sans KR', 'Poppins', sans-serif; background-color: #f8fafc; color: #1e293b; }
+        .glass-card { background: white; border-radius: 1.5rem; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05); border: 1px solid #e2e8f0; height: 100%; display: flex; flex-direction: column; overflow: hidden; }
+        .accent-text { color: #4f46e5; }
+        .status-pill { padding: 6px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 800; text-transform: uppercase; text-align: center; min-width: 80px; transition: all 0.3s ease; }
+        .ref-box { font-size: 0.75rem; line-height: 1.6; color: #475569; background: #f1f5f9; padding: 14px; border-radius: 12px; margin-top: auto; border-left: 4px solid #cbd5e1; }
+        .ref-title { font-weight: 800; color: #334155; margin-bottom: 4px; display: block; font-size: 0.8rem; }
+        input[type="number"], select, input[type="text"] { background: #ffffff; border: 2px solid #f1f5f9; border-radius: 10px; padding: 6px 10px; font-weight: 700; width: 90px; text-align: center; transition: all 0.2s; }
+        input:focus { border-color: #6366f1; outline: none; background: #fefeff; }
+        .ai-glow { animation: glow 2s infinite alternate; }
+        @keyframes glow { from { box-shadow: 0 0 5px rgba(79, 70, 229, 0.2); } to { box-shadow: 0 0 20px rgba(79, 70, 229, 0.4); } }
+        .imbalance-alert { color: #ef4444; font-weight: 800; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    </style>
+</head>
+<body class="p-4 md:p-10">
+    <div class="max-w-6xl mx-auto">
+        
+        <!-- 상단 헤더 -->
+        <header class="flex flex-col md:flex-row justify-between items-center mb-10 p-8 bg-white rounded-[2rem] shadow-sm border border-slate-100">
+            <div>
+                <h1 class="text-3xl font-black tracking-tighter text-slate-900 italic mb-1">ENERGY FLOW <span class="accent-text">REPORT</span></h1>
+                <p class="text-slate-400 text-[10px] font-bold uppercase tracking-[0.2em]">Personalized Fitness Assessment Dashboard</p>
+            </div>
+            
+            <div class="grid grid-cols-3 md:grid-cols-6 gap-4 items-center mt-6 md:mt-0">
+                <div class="flex flex-col items-center">
+                    <label class="text-[10px] font-bold text-slate-400 mb-1 uppercase tracking-tighter">Name</label>
+                    <input type="text" id="userName" value="OOO" class="w-20 border-none bg-slate-50 text-indigo-600 text-xs">
+                </div>
+                <div class="flex flex-col items-center">
+                    <label class="text-[10px] font-bold text-slate-400 mb-1 uppercase tracking-tighter">Gender</label>
+                    <select id="gender" onchange="updateDashboard()" class="w-20 bg-slate-50 border-none text-xs">
+                        <option value="female" selected>여성</option>
+                        <option value="male">남성</option>
+                    </select>
+                </div>
+                <div class="flex flex-col items-center">
+                    <label class="text-[10px] font-bold text-slate-400 mb-1 uppercase tracking-tighter">Age</label>
+                    <input type="number" id="age" value="25" onchange="updateDashboard()" class="w-16 bg-slate-50 border-none text-xs">
+                </div>
+                <div class="flex flex-col items-center">
+                    <label class="text-[10px] font-bold text-slate-400 mb-1 uppercase tracking-tighter">Height(cm)</label>
+                    <input type="number" id="height" value="165" onchange="updateDashboard()" class="w-16 bg-slate-50 border-none text-xs">
+                </div>
+                <div class="flex flex-col items-center">
+                    <label class="text-[10px] font-bold text-slate-400 mb-1 uppercase tracking-tighter">Weight(kg)</label>
+                    <input type="number" id="weight" value="55" onchange="updateDashboard()" class="w-16 bg-slate-50 border-none text-xs">
+                </div>
+            </div>
+        </header>
+
+        <!-- 평가 변인 그리드 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            
+            <!-- 1. 안정시 심박수 -->
+            <div class="glass-card p-8 border-t-8 border-rose-500">
+                <div class="flex justify-between items-start mb-4">
+                    <div>
+                        <h3 class="font-black text-slate-800 text-lg">안정시 심박수</h3>
+                        <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Resting Heart Rate</p>
+                    </div>
+                    <span id="hrStatus" class="status-pill bg-slate-100 text-slate-500">측정전</span>
+                </div>
+                <div class="flex flex-col items-center mb-6">
+                    <div class="flex items-baseline gap-2">
+                        <input type="number" id="hrVal" value="72" onchange="updateDashboard()" class="text-4xl h-16 w-28 border-none bg-rose-50 text-rose-600">
+                        <span class="font-black text-slate-300 text-xl">BPM</span>
+                    </div>
+                </div>
+                <div id="hrRefDisplay" class="grid grid-cols-3 gap-1 text-[9px] text-center font-bold mb-4"></div>
+                <div class="ref-box">
+                    <span class="ref-title italic">Clinical Significance:</span>
+                    안정 시 심박수는 심혈관 건강과 전반적인 신체 상태를 반영하는 중요한 지표입니다. 연구에 따르면 안정 시 심박수가 10bpm 낮아질 때마다 사망 위험이 약 3% 감소하는 것으로 보고되었습니다.
+                </div>
+            </div>
+
+            <!-- 2. 심폐지구력 (VO2max) -->
+            <div class="glass-card p-8 border-t-8 border-blue-600">
+                <div class="flex justify-between items-start mb-6">
+                    <div>
+                        <h3 class="font-black text-slate-800 text-lg">심폐지구력</h3>
+                        <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">VO2max Estimator</p>
+                    </div>
+                    <span id="vo2Status" class="status-pill bg-slate-100 text-slate-500">측정전</span>
+                </div>
+                <div class="flex flex-col py-2">
+                    <div class="mb-4">
+                        <label class="text-[10px] font-bold text-slate-400 uppercase block mb-1">Step Test HR (bpm)</label>
+                        <input type="number" id="stepHr" value="120" onchange="updateDashboard()" class="text-2xl h-12 w-full bg-blue-50 text-blue-600 border-none">
+                    </div>
+                    <div class="bg-slate-50 rounded-2xl p-4 text-center">
+                        <p class="text-[10px] font-bold text-slate-400 mb-1">Estimated VO₂max</p>
+                        <span id="vo2ResultDisplay" class="text-3xl font-black text-blue-700">--.-</span>
+                        <p class="text-[10px] text-slate-400 mt-1">ml/kg/min</p>
+                    </div>
+                </div>
+                <div class="ref-box mt-4">
+                    <span class="ref-title">심폐지구력 가이드:</span>
+                    최대산소섭취량(VO₂max)은 유산소 운동능력의 척도이자 심혈관 건강의 임상지표입니다. 1 ml/kg/min 증가할 때마다 모든 원인 사망 위험이 약 3% 감소하며, 23 ml/kg/min 이상인 경우 그 미만에 비해 사망 위험이 약 42% 낮습니다.(Journal of Korean Medical Science)
+                </div>
+            </div>
+
+            <!-- 3. 전신 근력 (악력) -->
+            <div class="glass-card p-8 border-t-8 border-indigo-600">
+                <div class="flex justify-between items-start mb-6">
+                    <div>
+                        <h3 class="font-black text-slate-800 text-lg">전신 근력 (악력)</h3>
+                        <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Grip Strength Test</p>
+                    </div>
+                    <div class="flex flex-col gap-1 items-end">
+                        <span id="gripLeftStatus" class="status-pill bg-slate-100 text-[10px]">왼손 -</span>
+                        <span id="gripRightStatus" class="status-pill bg-slate-100 text-[10px]">오른손 -</span>
+                    </div>
+                </div>
+                <div class="space-y-4 mb-4">
+                    <div class="flex justify-between items-center bg-slate-50 p-3 rounded-xl border border-slate-100">
+                        <span class="text-xs font-bold text-slate-500">왼손 (kg)</span>
+                        <input type="number" id="gripLeft" value="25" onchange="updateDashboard()" class="text-xl w-24 bg-white text-indigo-600">
+                    </div>
+                    <div class="flex justify-between items-center bg-slate-50 p-3 rounded-xl border border-slate-100">
+                        <span class="text-xs font-bold text-slate-500">오른손 (kg)</span>
+                        <input type="number" id="gripRight" value="30" onchange="updateDashboard()" class="text-xl w-24 bg-white text-indigo-600">
+                    </div>
+                </div>
+                <div id="gripImbalanceMsg" class="hidden mb-4 p-3 bg-rose-50 border border-rose-100 rounded-xl text-center">
+                    <span class="imbalance-alert text-[11px]">⚠️ 좌우 근력 불균형 감지</span>
+                </div>
+                <div class="ref-box">
+                    <span class="ref-title">악력의 임상적 중요성</span>
+                    악력은 단순한 손의 힘이 아니라 전신 근력과 영양 상태를 반영하는 중요한 지표입니다.
+                </div>
+            </div>
+
+            <!-- 4. 하지 근력 평가 -->
+            <div class="glass-card p-8 border-t-8 border-orange-500">
+                <div class="flex justify-between items-start mb-6">
+                    <div>
+                        <h3 class="font-black text-slate-800 text-lg">하지 근력 평가</h3>
+                        <p id="lowerBodyLabel" class="text-[10px] text-orange-600 font-bold uppercase tracking-wider bg-orange-50 px-2 py-1 rounded-md inline-block">테스트 로딩...</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <span id="lowerLeftStatus" class="status-pill bg-slate-100 text-slate-500">결과 -</span>
+                        <span id="lowerRightStatus" class="status-pill hidden bg-slate-100 text-slate-500">오른발 -</span>
+                    </div>
+                </div>
+                <div id="wallSitInput" class="space-y-4 mb-6">
+                    <div class="flex justify-between items-center bg-slate-50 p-4 rounded-xl border border-slate-100">
+                        <span class="text-xs font-bold text-slate-500 uppercase">왼발(초)</span>
+                        <input type="number" id="wsLeft" value="30" onchange="updateDashboard()" class="text-xl w-20 bg-white text-orange-600">
+                    </div>
+                    <div class="flex justify-between items-center bg-slate-50 p-4 rounded-xl border border-slate-100">
+                        <span class="text-xs font-bold text-slate-500 uppercase">오른발(초)</span>
+                        <input type="number" id="wsRight" value="25" onchange="updateDashboard()" class="text-xl w-20 bg-white text-orange-600">
+                    </div>
+                </div>
+                <div id="stsInput" class="hidden mb-6">
+                    <div class="bg-slate-50 rounded-2xl p-6 text-center border border-slate-100">
+                        <p class="text-[10px] font-bold text-slate-400 mb-2 uppercase tracking-widest text-center w-full">SIT TO STAND (30초)</p>
+                        <div class="flex items-baseline justify-center gap-2">
+                            <input type="number" id="stsVal" value="18" onchange="updateDashboard()" class="text-4xl h-14 w-28 border-none bg-white text-orange-600">
+                            <span class="font-black text-slate-300">회</span>
+                        </div>
+                    </div>
+                </div>
+                <div id="lowerImbalanceMsg" class="hidden mb-4 p-3 bg-rose-50 border border-rose-100 rounded-xl text-center">
+                    <span class="imbalance-alert text-[10px]">⚠️ 좌우 근력 불균형 감지</span>
+                </div>
+                <div class="ref-box border-orange-200">
+                    <span class="ref-title text-orange-700">Test Explanation</span>
+                    <p id="lowerRefText" class="text-[10px] leading-relaxed">로딩 중...</p>
+                </div>
+            </div>
+
+            <!-- 5. 어깨 가동성 (Shoulder Mobility) - NEW -->
+            <div class="glass-card p-8 border-t-8 border-amber-500">
+                <div class="flex justify-between items-start mb-6">
+                    <div>
+                        <h3 class="font-black text-slate-800 text-lg">어깨 가동성</h3>
+                        <p class="text-[10px] text-amber-600 font-bold uppercase tracking-wider bg-amber-50 px-2 py-1 rounded-md inline-block">Shoulder Mobility (FMS)</p>
+                    </div>
+                    <div class="flex flex-col gap-1 items-end">
+                        <span id="shLeftStatus" class="status-pill bg-slate-100 text-[10px]">L: -</span>
+                        <span id="shRightStatus" class="status-pill bg-slate-100 text-[10px]">R: -</span>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                        <p class="text-[10px] font-bold text-slate-400 mb-2 uppercase text-center">Left Score</p>
+                        <select id="shLeft" onchange="updateDashboard()" class="w-full text-lg bg-white text-amber-600">
+                            <option value="3">3점</option>
+                            <option value="2" selected>2점</option>
+                            <option value="1">1점</option>
+                            <option value="0">0점 (통증)</option>
+                        </select>
+                    </div>
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                        <p class="text-[10px] font-bold text-slate-400 mb-2 uppercase text-center">Right Score</p>
+                        <select id="shRight" onchange="updateDashboard()" class="w-full text-lg bg-white text-amber-600">
+                            <option value="3">3점</option>
+                            <option value="2">2점</option>
+                            <option value="1" selected>1점</option>
+                            <option value="0">0점 (통증)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="shoulderAsymmetryMsg" class="hidden mb-4 p-3 bg-rose-50 border border-rose-100 rounded-xl text-center">
+                    <span class="imbalance-alert text-[11px]">⚠️ Asymmetry Detected (비대칭 감지)</span>
+                </div>
+
+                <div id="shoulderFeedback" class="text-[10px] text-slate-600 bg-white border border-slate-100 p-4 rounded-xl mb-4 leading-relaxed whitespace-pre-line">
+                    점수를 입력하면 분석 결과가 표시됩니다.
+                </div>
+
+                <div class="ref-box border-amber-200">
+                    <span class="ref-title text-amber-700">리포트 설명 문구 (연구 근거)</span>
+                    <p class="text-[9px] leading-relaxed">Shoulder Mobility 테스트는 흉추 가동성과 견갑골 안정성을 동시에 평가하는 기능적 움직임 검사입니다. 연구에 따르면 점수가 낮거나 좌우 비대칭이 존재할 경우 어깨 충돌 증후군(Shoulder Impingement) 및 회전근개 손상의 발생 위험이 증가할 수 있습니다. (Kiesel et al., 2007 / Cook et al., 2014)</p>
+                </div>
+            </div>
+
+            <!-- 6. 상체 근지구력 (푸쉬업) -->
+            <div class="glass-card p-8 border-t-8 border-violet-600">
+                <div class="flex justify-between items-start mb-6">
+                    <div>
+                        <h3 class="font-black text-slate-800 text-lg">상체 근지구력 (푸쉬업)</h3>
+                        <p class="text-[10px] text-violet-600 font-bold uppercase tracking-wider bg-violet-50 px-2 py-1 rounded-md inline-block">Push-up Test</p>
+                    </div>
+                    <span id="pushupStatus" class="status-pill bg-slate-100 text-slate-500">측정전</span>
+                </div>
+                <div class="flex flex-col items-center mb-6">
+                    <div class="flex items-baseline gap-2">
+                        <input type="number" id="pushupVal" value="15" onchange="updateDashboard()" class="text-4xl h-16 w-32 border-none bg-violet-50 text-violet-600">
+                        <span class="font-black text-slate-300 text-xl">회</span>
+                    </div>
+                </div>
+                <div class="ref-box">
+                    <span class="ref-title">푸쉬업과 심혈관 건강</span>
+                    하버드대학교 연구에 따르면 푸쉬업 능력이 좋을수록 심혈관 질환 발생 위험이 낮아집니다.
+                </div>
+            </div>
+
+            <!-- 7. 코어 안정성 -->
+            <div class="glass-card p-8 border-t-8 border-emerald-500">
+                <div class="flex justify-between items-start mb-6">
+                    <div>
+                        <h3 class="font-black text-slate-800 text-lg">코어 안정성</h3>
+                        <p class="text-[10px] text-emerald-600 font-bold uppercase tracking-wider bg-emerald-50 px-2 py-1 rounded-md inline-block">Core Stability</p>
+                    </div>
+                </div>
+                <div class="space-y-4 mb-6">
+                    <div class="flex justify-between items-center bg-slate-50 p-4 rounded-xl border border-slate-100">
+                        <span class="text-xs font-bold text-slate-500 uppercase">왼발(초)</span>
+                        <div class="flex items-center gap-2">
+                            <input type="number" id="coreLeft" value="25" onchange="updateDashboard()" class="text-xl w-20 bg-white text-emerald-600">
+                            <span id="coreLeftStatus" class="status-pill text-[10px]">--</span>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center bg-slate-50 p-4 rounded-xl border border-slate-100">
+                        <span class="text-xs font-bold text-slate-500 uppercase">오른발(초)</span>
+                        <div class="flex items-center gap-2">
+                            <input type="number" id="coreRight" value="20" onchange="updateDashboard()" class="text-xl w-20 bg-white text-emerald-600">
+                            <span id="coreRightStatus" class="status-pill text-[10px]">--</span>
+                        </div>
+                    </div>
+                </div>
+                <div id="coreImbalanceMsg" class="hidden mb-4 p-3 bg-rose-50 border border-rose-100 rounded-xl text-center">
+                    <span class="imbalance-alert text-[10px]">⚠️ 코어 좌우 불균형 감지</span>
+                </div>
+                <div class="ref-box border-emerald-200">
+                    <span class="ref-title text-emerald-700">Mayo Clinic 전문 의견</span>
+                    약한 코어는 자세 불균형과 허리 통증을 초래합니다.
+                </div>
+            </div>
+
+            <!-- 8. 균형 능력 (평형성) -->
+            <div class="glass-card p-8 border-t-8 border-cyan-500 lg:col-span-2">
+                <div class="flex justify-between items-start mb-6">
+                    <div>
+                        <h3 class="font-black text-slate-800 text-lg">균형 능력 (평형성)</h3>
+                        <p id="balanceTypeLabel" class="text-[10px] text-cyan-600 font-bold uppercase tracking-wider bg-cyan-50 px-2 py-1 rounded-md inline-block italic">테스트 로딩 중...</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <span id="balLeftStatus" class="status-pill bg-slate-100 text-slate-500">왼발 -</span>
+                        <span id="balRightStatus" class="status-pill bg-slate-100 text-slate-500">오른발 -</span>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                    <div class="bg-slate-50 rounded-2xl p-6 text-center border border-slate-100 relative overflow-hidden">
+                        <p class="text-xs font-bold text-slate-400 mb-3 uppercase tracking-widest">LEFT LEG (SEC)</p>
+                        <input type="number" id="balLeft" value="15" onchange="updateDashboard()" class="text-5xl h-20 w-32 border-none bg-transparent text-cyan-600 font-black">
+                    </div>
+                    <div class="bg-slate-50 rounded-2xl p-6 text-center border border-slate-100 relative overflow-hidden">
+                        <p class="text-xs font-bold text-slate-400 mb-3 uppercase tracking-widest">RIGHT LEG (SEC)</p>
+                        <input type="number" id="balRight" value="12" onchange="updateDashboard()" class="text-5xl h-20 w-32 border-none bg-transparent text-cyan-600 font-black">
+                    </div>
+                </div>
+                <div id="balanceImbalanceMsg" class="hidden mb-6 p-4 bg-rose-50 border-2 border-rose-100 rounded-2xl text-center text-sm font-black italic imbalance-alert">
+                    ⚠️ 주의: 균형 불균형 감지
+                </div>
+                <div class="ref-box border-cyan-200">
+                    <span class="ref-title text-cyan-700">Scientific Basis & Insight:</span>
+                    한 발 서기 능력은 신체 전반의 건강과 노화 수준을 반영합니다.
+                </div>
+            </div>
+
+            <!-- AI 분석 결과 -->
+            <div class="glass-card p-8 lg:col-span-3 border-2 border-indigo-100 bg-gradient-to-br from-white to-indigo-50/30 ai-glow">
+                 <button onclick="generateAIAnalysis()" id="aiBtn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-2xl transition-all shadow-xl shadow-indigo-200 mb-6">
+                    종합 분석 리포트 생성 ✨
+                </button>
+                <div id="aiAnalysisResult" class="text-sm text-slate-700 leading-relaxed min-h-[100px] border-2 border-dashed border-indigo-100 rounded-[2rem] bg-white p-8">
+                    회원의 데이터를 기반으로 맞춤형 운동 가이드라인을 생성합니다.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const apiKey = ""; 
+
+        const vo2Standards = {
+            male: [
+                { age: [19, 24], thresholds: [53.1, 48.6, 44.1, 39.6] },
+                { age: [25, 29], thresholds: [51.6, 47.1, 42.6, 38.1] },
+                { age: [30, 34], thresholds: [51.2, 46.7, 42.2, 37.7] },
+                { age: [35, 39], thresholds: [50.4, 45.9, 41.4, 36.9] },
+                { age: [40, 44], thresholds: [49.1, 44.6, 40.1, 35.6] },
+                { age: [45, 49], thresholds: [48.8, 44.3, 42.2, 35.3] },
+                { age: [50, 54], thresholds: [47.9, 43.4, 38.9, 34.4] },
+                { age: [55, 59], thresholds: [46.7, 42.2, 37.7, 33.2] },
+                { age: [60, 64], thresholds: [43.3, 38.8, 34.3, 29.8] }
+            ],
+            female: [
+                { age: [19, 24], thresholds: [44.3, 40.8, 37.3, 33.8] },
+                { age: [25, 29], thresholds: [43.7, 40.2, 36.7, 33.2] },
+                { age: [30, 34], thresholds: [41.8, 38.3, 34.8, 31.3] },
+                { age: [35, 39], thresholds: [40.8, 37.3, 33.8, 30.3] },
+                { age: [40, 44], thresholds: [40.0, 36.5, 33.0, 29.5] },
+                { age: [45, 49], thresholds: [38.7, 35.2, 31.7, 28.2] },
+                { age: [50, 54], thresholds: [38.3, 34.8, 31.3, 27.8] },
+                { age: [55, 59], thresholds: [36.7, 33.2, 29.7, 26.2] },
+                { age: [60, 64], thresholds: [36.1, 32.6, 29.1, 25.6] }
+            ]
+        };
+
+        const hrDataTable = {
+            '18-25': { labels: ['최우수', '우수', '좋음', '평균', '부족', '위험'], ranges: ['≤61', '62-65', '66-69', '70-73', '74-81', '≥82'], thresholds: [61, 65, 69, 73, 81] },
+            '26-35': { labels: ['최우수', '우수', '좋음', '평균', '부족', '위험'], ranges: ['≤61', '62-65', '66-70', '71-74', '75-81', '≥82'], thresholds: [61, 65, 70, 74, 81] },
+            '36-45': { labels: ['최우수', '우수', '좋음', '평균', '부족', '위험'], ranges: ['≤62', '63-66', '67-70', '71-75', '76-82', '≥83'], thresholds: [62, 66, 70, 75, 82] },
+            '46-55': { labels: ['최우수', '우수', '좋음', '평균', '부족', '위험'], ranges: ['≤63', '64-67', '68-71', '72-76', '77-83', '≥84'], thresholds: [63, 67, 71, 76, 83] },
+            '56-65': { labels: ['최우수', '우수', '좋음', '평균', '부족', '위험'], ranges: ['≤61', '62-67', '68-71', '72-75', '76-81', '≥82'], thresholds: [61, 67, 71, 75, 81] },
+            '65+':   { labels: ['최우수', '우수', '좋음', '평균', '부족', '위험'], ranges: ['≤61', '62-65', '66-69', '70-73', '74-79', '≥80'], thresholds: [61, 65, 69, 73, 79] }
+        };
+
+        function getVO2Grade(val, gender, age) {
+            const list = vo2Standards[gender];
+            const standard = list.find(s => age >= s.age[0] && age <= s.age[1]) || list[list.length-1];
+            const t = standard.thresholds;
+            if (val >= t[0]) return { txt: "매우 좋음", cls: "bg-indigo-600 text-white" };
+            if (val >= t[1]) return { txt: "좋음", cls: "bg-emerald-500 text-white" };
+            if (val >= t[2]) return { txt: "보통", cls: "bg-emerald-100 text-emerald-600" };
+            if (val >= t[3]) return { txt: "낮음", cls: "bg-amber-400 text-white" };
+            return { txt: "매우 낮음", cls: "bg-rose-500 text-white" };
+        }
+
+        function updateDashboard() {
+            const age = parseInt(document.getElementById('age').value);
+            const gender = document.getElementById('gender').value;
+            const heightCm = parseFloat(document.getElementById('height').value);
+            const weight = parseFloat(document.getElementById('weight').value);
+            const heightM = heightCm / 100;
+            const isSenior = age >= 60;
+
+            // 1. 심박수
+            const hr = parseInt(document.getElementById('hrVal').value);
+            const getAgeKey = (a) => a <= 25 ? '18-25' : a <= 35 ? '26-35' : a <= 45 ? '36-45' : a <= 55 ? '46-55' : a <= 65 ? '56-65' : '65+';
+            const hrKey = getAgeKey(age);
+            const hrData = hrDataTable[hrKey];
+            const t = hrData.thresholds;
+            let hrResIdx = hr <= t[0] ? 0 : hr <= t[1] ? 1 : hr <= t[2] ? 2 : hr <= t[3] ? 3 : hr <= t[4] ? 4 : 5;
+            document.getElementById('hrStatus').innerText = hrData.labels[hrResIdx];
+            document.getElementById('hrRefDisplay').innerHTML = hrData.labels.map((l, i) => `<div class="p-1 rounded ${i===hrResIdx?'bg-rose-100 ring-1 ring-rose-400':''}"><span class="text-slate-400 block">${l}</span><span class="${i===hrResIdx?'text-rose-600':'text-slate-700'}">${hrData.ranges[i]}</span></div>`).join('');
+
+            // 2. VO2max 자동 계산
+            const stepHr = parseInt(document.getElementById('stepHr').value);
+            let vo2Val = 0;
+            if (gender === 'male') {
+                vo2Val = 70.597 - (0.246 * age) + (0.077 * heightM) - (0.222 * weight) - (0.147 * stepHr);
+            } else {
+                vo2Val = 70.597 - (0.185 * age) + (0.097 * heightM) - (0.246 * weight) - (0.122 * stepHr);
+            }
+            document.getElementById('vo2ResultDisplay').innerText = vo2Val.toFixed(1);
+            const vo2Grade = getVO2Grade(vo2Val, gender, age);
+            const vo2Pill = document.getElementById('vo2Status');
+            vo2Pill.innerText = vo2Grade.txt; vo2Pill.className = "status-pill " + vo2Grade.cls;
+
+            // 3. 악력
+            const gLeft = parseFloat(document.getElementById('gripLeft').value) || 0;
+            const gRight = parseFloat(document.getElementById('gripRight').value) || 0;
+            const getGripStatus = (val, g) => {
+                if (g === 'male') return val < 29 ? {t:"위험", c:"bg-rose-500 text-white"} : val < 45 ? {t:"양호", c:"bg-emerald-100 text-emerald-600"} : {t:"우수", c:"bg-indigo-600 text-white"};
+                else return val < 18 ? {t:"위험", c:"bg-rose-500 text-white"} : val < 25 ? {t:"양호", c:"bg-emerald-100 text-emerald-600"} : {t:"우수", c:"bg-indigo-600 text-white"};
+            };
+            const lGSt = getGripStatus(gLeft, gender);
+            const rGSt = getGripStatus(gRight, gender);
+            document.getElementById('gripLeftStatus').innerText = `왼손 ${lGSt.t}`; document.getElementById('gripLeftStatus').className = "status-pill " + lGSt.c;
+            document.getElementById('gripRightStatus').innerText = `오른손 ${rGSt.t}`; document.getElementById('gripRightStatus').className = "status-pill " + rGSt.c;
+            if (Math.max(gLeft, gRight) > 0 && Math.abs(gLeft - gRight) >= Math.max(gLeft, gRight) * 0.2) document.getElementById('gripImbalanceMsg').classList.remove('hidden');
+            else document.getElementById('gripImbalanceMsg').classList.add('hidden');
+
+            // 4. 어깨 가동성 (Shoulder Mobility) - 로직 추가
+            const shL = parseInt(document.getElementById('shLeft').value);
+            const shR = parseInt(document.getElementById('shRight').value);
+            
+            document.getElementById('shLeftStatus').innerText = `L: ${shL}점`;
+            document.getElementById('shRightStatus').innerText = `R: ${shR}점`;
+            
+            if (shL !== shR) document.getElementById('shoulderAsymmetryMsg').classList.remove('hidden');
+            else document.getElementById('shoulderAsymmetryMsg').classList.add('hidden');
+
+            const getShoulderFeedback = (s) => {
+                if (s === 3) return "3점: 우수\n상지 가동성이 매우 우수하며 목과 허리에 부담을 주지 않는 효율적인 움직임을 가지고 있습니다. 흉추와 견갑골의 협응이 잘 이루어지고 있어 어깨 관절의 기능적 안정성이 높은 상태입니다.";
+                if (s === 2) return "2점: 보통\n일반적인 수준의 어깨 가동성을 보입니다. 일상 생활에는 큰 문제가 없지만 수영, 배드민턴 등 머리 위 동작(Overhead)이 많은 운동 시 흉추 및 견갑골 안정성 운동 병행이 권장됩니다.";
+                if (s === 1) return "1점: [주의]\n흉추 후만(굽은 등) 가능성이 높으며 팔을 들어 올릴 때 어깨 충돌(Impingement)이 발생할 수 있는 잠재적 위험군입니다. 흉추 신전 및 견갑골 안정화 운동이 필수적입니다.";
+                return "0점: 통증 발생\n테스트 중 통증이 발생했습니다. 어깨 관절, 회전근개 등 전문적인 평가가 권장됩니다.";
+            };
+
+            const asymmetryText = (shL !== shR) ? "\n\n[비대칭 경고]\n비대칭(Asymmetry)은 골반, 척추, 견갑골 움직임 패턴의 보상 작용으로 발생할 수 있으며 부상 위험을 증가시키는 주요 지표입니다." : "";
+            document.getElementById('shoulderFeedback').innerText = `[분석 결과]\n${getShoulderFeedback(Math.min(shL, shR))}${asymmetryText}`;
+
+            // 5. 하지 근력
+            const lowerLabel = document.getElementById('lowerBodyLabel');
+            const lowerRefText = document.getElementById('lowerRefText');
+            const wsBox = document.getElementById('wallSitInput');
+            const stsBox = document.getElementById('stsInput');
+            if (isSenior) {
+                lowerLabel.innerText = "Sit to Stand Test"; wsBox.classList.add('hidden'); stsBox.classList.remove('hidden');
+                lowerRefText.innerText = "하지의 기능적 근력을 평가하는 검사로 낙상 위험과 유의한 상관관계를 보입니다.";
+                const stsVal = parseInt(document.getElementById('stsVal').value);
+                let stsStatus = (gender === 'male') ? (stsVal < 18 ? "위험" : (stsVal < 20 ? "양호" : "우수")) : (stsVal < 16 ? "위험" : (stsVal < 20 ? "양호" : "우수"));
+                document.getElementById('lowerLeftStatus').innerText = `결과: ${stsStatus}`;
+                document.getElementById('lowerLeftStatus').className = "status-pill " + (stsStatus === "위험" ? "bg-rose-500 text-white" : (stsStatus === "양호" ? "bg-emerald-100 text-emerald-600" : "bg-indigo-600 text-white"));
+                document.getElementById('lowerRightStatus').classList.add('hidden');
+            } else {
+                lowerLabel.innerText = "Single Leg Wall Sit Test"; wsBox.classList.remove('hidden'); stsBox.classList.add('hidden');
+                lowerRefText.innerText = "하지의 등척성 근력·근지구력 및 좌우 비대칭을 평가하는 검사입니다.";
+                const l = parseFloat(document.getElementById('wsLeft').value); const r = parseFloat(document.getElementById('wsRight').value);
+                const getWSStatus = (v) => v < 10 ? { t: "위험", c: "bg-rose-500 text-white" } : v < 20 ? { t: "부족", c: "bg-amber-400 text-white" } : v < 40 ? { t: "양호", c: "bg-emerald-100 text-emerald-600" } : { t: "우수", c: "bg-indigo-600 text-white" };
+                const lR = getWSStatus(l); const rR = getWSStatus(r);
+                document.getElementById('lowerLeftStatus').innerText = `왼발: ${lR.t}`; document.getElementById('lowerLeftStatus').className = "status-pill " + lR.c;
+                document.getElementById('lowerRightStatus').innerText = `오른발: ${rR.t}`; document.getElementById('lowerRightStatus').className = "status-pill " + rR.c;
+                document.getElementById('lowerRightStatus').classList.remove('hidden');
+                if (Math.max(l, r) > 0 && Math.abs(l - r) / Math.max(l, r) >= 0.2) document.getElementById('lowerImbalanceMsg').classList.remove('hidden');
+                else document.getElementById('lowerImbalanceMsg').classList.add('hidden');
+            }
+
+            // 6. 푸쉬업
+            const puVal = parseInt(document.getElementById('pushupVal').value);
+            let puStatus = puVal < 11 ? "위험" : (puVal < 20 ? "양호" : (puVal < 40 ? "우수" : "최우수"));
+            document.getElementById('pushupStatus').innerText = puStatus;
+            document.getElementById('pushupStatus').className = "status-pill " + (puStatus === "위험" ? "bg-rose-500 text-white" : "bg-indigo-600 text-white");
+
+            // 7. 평형성
+            const bL = parseFloat(document.getElementById('balLeft').value); const bR = parseFloat(document.getElementById('balRight').value);
+            document.getElementById('balanceTypeLabel').innerText = isSenior ? "눈 뜨고 한 발 서기" : "눈 감고 한 발 서기";
+            const getBalSt = (v, s) => s ? (v < 10 ? "위험" : (v < 20 ? "양호" : "우수")) : (v < 5 ? "위험" : (v < 10 ? "양호" : "우수"));
+            document.getElementById('balLeftStatus').innerText = `왼발 ${getBalSt(bL, isSenior)}`;
+            document.getElementById('balRightStatus').innerText = `오른발 ${getBalSt(bR, isSenior)}`;
+            if (Math.max(bL, bR) > 0 && Math.abs(bL - bR) / Math.max(bL, bR) >= 0.2) document.getElementById('balanceImbalanceMsg').classList.remove('hidden');
+            else document.getElementById('balanceImbalanceMsg').classList.add('hidden');
+
+            // 8. 코어
+            const cL = parseFloat(document.getElementById('coreLeft').value); const cR = parseFloat(document.getElementById('coreRight').value);
+            document.getElementById('coreLeftStatus').innerText = cL < 23 ? "부족" : "적정";
+            document.getElementById('coreRightStatus').innerText = cR < 23 ? "부족" : "적정";
+            if (Math.max(cL, cR) > 0 && Math.abs(cL - cR) / Math.max(cL, cR) >= 0.2) document.getElementById('coreImbalanceMsg').classList.remove('hidden');
+            else document.getElementById('coreImbalanceMsg').classList.add('hidden');
+        }
+
+        async function generateAIAnalysis() {
+            const btn = document.getElementById('aiBtn');
+            const resultDiv = document.getElementById('aiAnalysisResult');
+            btn.disabled = true; btn.innerText = "데이터 분석 중...";
+            const prompt = `사용자 데이터 분석: ${document.getElementById('userName').value}, VO2max: ${document.getElementById('vo2ResultDisplay').innerText}, 어깨점수: L${document.getElementById('shLeft').value} R${document.getElementById('shRight').value}. 건강 피드백을 작성해줘.`;
+            try {
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] } )
+                });
+                const data = await response.json();
+                resultDiv.innerText = data.candidates?.[0]?.content?.parts?.[0]?.text || "분석 실패";
+            } catch (e) { resultDiv.innerText = "연결 오류"; } finally { btn.disabled = false; btn.innerText = "종합 분석 리포트 생성 ✨"; }
+        }
+
+        window.onload = updateDashboard;
+    </script>
+</body>
+</html>
